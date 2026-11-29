@@ -1,26 +1,44 @@
-# NCS 문항 생성 LLM — LLM Fine-Tuning & Resource Optimization Portfolio
+# NCS 문항 생성 LLM — QLoRA 도메인 파인튜닝 & 추론 파이프라인
 
-> **한 줄 요약:** NCS 직무능력 단위 설명형 원문을 4지선다 JSON 객관식 문항으로 생성하기 위해 **Sliding Window 기반 문맥 보존 데이터 파이프라인**과 **Colab T4(VRAM ~15GB) 환경에서의 Polyglot-ko 12.8B QLoRA 메모리 최적화**를 설계·실험한 프로젝트  
-> **저장소:** [github.com/jinhyn/career-portfolio-2026/tree/main/ncs-llm](https://github.com/jinhyn/ncs-question-generation-llm) · **Hugging Face Adapter:** `wlsa/quiz`  
+> **한 줄 요약:** 공개 QLoRA 학습 베이스라인(Hugging Face `PEFT` / `Beomi/KoAlpaca` 예제)을 기반으로, **NCS 직무능력 단위 설명문을 4지선다 JSON 객관식 문항으로 생성하기 위한 학습 데이터 구성(Sliding Window · JSON 포맷), Colab T4(VRAM ~15GB) 환경에서의 Polyglot-ko 12.8B QLoRA 파인튜닝, LoRA 어댑터(`wlsa/quiz`) 추론 적용**을 수행한 프로젝트  
+> **저장소:** [github.com/jinhyn/ncs-question-generation-llm](https://github.com/jinhyn/ncs-question-generation-llm) · **Hugging Face Adapter:** `wlsa/quiz`  
 > **소속 / 기간:** 블루문드림 디지털 역량 강화 및 실무형 프로젝트 (2023.05 ~ 2023.11)  
-> **역할 및 근거 경계:** 데이터 생성·전처리 및 오픈소스 LLM Fine-tuning 환경 구성 담당. 발표 HTML과 정제 노트북(`huggingface_upload.sanitized.ipynb`)을 대조해 발표 수치와 보존 코드 간 경계를 명확히 구분합니다.
+> **역할 및 기여 범위:** 공개 QLoRA 학습 템플릿을 그대로 쓰지 않고 **NCS 도메인 학습 데이터 생성·전처리(Sliding Window), T4 15GB 환경 메모리 최적화·파인튜닝, 학습된 어댑터 추론 연동**을 담당했습니다.
+
+---
+
+## 저장소 구조 (리팩토링 정리본)
+
+```text
+ncs-question-generation-llm/
+├── src/
+│   ├── preprocess.py        # 한국어 문장 분할, Sliding Window([i-1,i,i+1]), JSON 스키마 검증, Train/Val 분할
+│   ├── train_qlora.py       # 로컬 NCS JSONL 기반 Polyglot-ko 12.8B QLoRA 학습 CLI (T4 fp16 일관성 · truncation)
+│   └── infer.py             # LoRA 어댑터(wlsa/quiz) 로드 및 4지선다 JSON 검증 추론 CLI
+├── notebooks/
+│   └── ncs_qlora_finetuning.ipynb  # Colab T4 실행용 정리 노트북
+├── tests/
+│   └── test_preprocess.py   # 전처리·윈도우·JSON 스키마 검증 단위 테스트 (10 passed)
+├── requirements.txt
+└── NCS LLM Portfolio Presentation.html  # 2023년 프로젝트 발표 자료
+```
 
 ---
 
 ## 1. 프로젝트 목표 및 기술 스택
 
 ### 핵심 엔지니어링 목표
-1. **도메인 특화 구조화 출력 학습:** NCS 직무능력 단위 설명문에서 `question`, `choice1~4`, `Answer`를 포함하는 JSON 형식 객관식 문항 생성
-2. **긴 설명형 원문의 문맥 손실 방지:** 문서 전체 입력 시 길이 초과, 단일 문장 입력 시 지시어·근거 단절 문제를 해결하는 전처리 파이프라인 구성
-3. **단일 Colab T4(VRAM ~15GB)에서 12.8B 모델 학습·추론 완주:** 하드웨어 교체 없이 4-bit 양자화·LoRA·Gradient Checkpointing·Gradient Accumulation으로 OOM 극복 및 경량 어댑터 배포
+1. **도메인 특화 구조화 출력 학습:** NCS 직무능력 단위 설명문에서 `question`, `choice1~4`, `answer`(정수 1~4)를 포함하는 JSON 형식 객관식 문항 생성
+2. **긴 설명형 원문의 문맥 손실 방지:** 문서 전체 입력 시 길이 초과, 단일 문장 입력 시 지시어·근거 단절 문제를 해결하는 3문장 Sliding Window 전처리 구성
+3. **단일 Colab T4(VRAM ~15GB)에서 12.8B 모델 학습·추론 완주:** 4-bit NF4 양자화 · LoRA · Gradient Checkpointing · Gradient Accumulation으로 OOM 극복 및 경량 어댑터(`wlsa/quiz`) 배포
 
-### Tech Stack (발표 HTML & 노트북 확인 기준)
+### Tech Stack
 | Layer | Stack & Configuration |
 | --- | --- |
 | **Base Model** | `EleutherAI/polyglot-ko-12.8b` (GPT-NeoX 아키텍처, 한국어 사전학습 LLM) |
 | **Quantization / PEFT** | `bitsandbytes` (`load_in_4bit=True`, `nf4`, `bnb_4bit_use_double_quant=True`), `peft` LoRA (`r=8`, `lora_alpha=32`, `target_modules=["query_key_value"]`, `dropout=0.05`) |
-| **Training** | PyTorch, Hugging Face `transformers` (`Trainer`), `accelerate`, `datasets`, `Gradient Checkpointing`, `paged_adamw_8bit`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=2` |
-| **Data & Deployment** | Python, 정규표현식 기반 문장 분할 + Sliding Window, GPT API (데이터 생성 보조), Hugging Face Hub (`wlsa/quiz`), Google Colab T4 |
+| **Training** | PyTorch, Hugging Face `transformers` (`Trainer`), `accelerate`, `datasets`, `Gradient Checkpointing`, `paged_adamw_8bit`, Batch 1 / Grad Accum 2 |
+| **Data & Deployment** | Python, 정규표현식 문장 분할 + Sliding Window, GPT API(데이터 생성 보조), Hugging Face Hub(`wlsa/quiz`), Google Colab T4 |
 
 ---
 
@@ -28,22 +46,22 @@
 
 ```mermaid
 flowchart LR
-    subgraph Data["1. 데이터 전처리 · 구축 (발표 자료 기준)"]
-        Raw["NCS 직무능력 단위 원문"] --> Split["정규표현식 문장 분할"]
+    subgraph Data["1. NCS 도메인 데이터 전처리 · 구축"]
+        Raw["NCS 직무능력 단위 원문"] --> Split["정규표현식 문장 분할<br/>src/preprocess.py"]
         Split --> Window["Sliding Window Context<br/>[i-1, i, i+1]"]
-        Window --> Synth["GPT API 보조 생성<br/>Instruction / Output (1,716건)"]
-        Synth --> Format["Prompt 포맷팅<br/>### 질문 / ### 답변 + &lt;|endoftext|&gt;"]
+        Window --> Synth["학습 데이터 구축 (JSONL)<br/>발표 기준 1,716건"]
+        Synth --> Format["표준화 Prompt + EOS<br/>### 질문 / ### 답변 + &lt;|endoftext|&gt;"]
     end
 
     subgraph Train["2. QLoRA 메모리 최적화 학습 (Colab T4 ~15GB)"]
         Base["Polyglot-ko 12.8B<br/>4-bit NF4 + Double Quant"] --> LoRA["LoRA Adapter<br/>r=8 · alpha=32 · query_key_value"]
-        Format --> Trainer["Trainer<br/>Batch 1 · Grad Accum 2<br/>Gradient Checkpointing · paged_adamw_8bit"]
+        Format --> Trainer["src/train_qlora.py<br/>truncation(1024) · T4 fp16 통일<br/>Checkpointing · paged_adamw_8bit"]
         LoRA --> Trainer
     end
 
-    subgraph Serve["3. 저장 · 재로드 추론"]
+    subgraph Serve["3. 저장 · 검증 추론"]
         Trainer --> Hub["Hugging Face Hub<br/>LoRA Adapter (wlsa/quiz)"]
-        Hub --> Infer["Base(4-bit) + PeftModel.from_pretrained<br/>use_cache=True · max_new_tokens=256"]
+        Hub --> Infer["src/infer.py<br/>Base(4-bit) + PeftModel<br/>validate_quiz_json() 스키마 검증"]
     end
 ```
 
@@ -51,58 +69,40 @@ flowchart LR
 
 ## 3. 핵심 기술 의사결정 (Why This Design?)
 
-| 설계 영역 | 선택한 방식 | 고려한 대안 및 선택 이유 |
+| 설계 영역 | 선택한 방식 | 선택 이유 |
 | --- | --- | --- |
-| **데이터 청킹 전략** | 문장 분할 + `[앞·현재·뒤 문장]` Sliding Window | 문서 전체를 넣으면 토큰 길이·메모리가 폭증하고, 단일 문장만 쓰면 지시어와 앞뒤 설명 근거가 사라짐. 3문장 윈도우로 문맥 연속성과 샘플 크기를 균형 있게 확보 |
-| **학습 데이터 구축** | GPT API로 `Instruction / Output` 초안 생성 → 오픈소스 `Polyglot-ko 12.8B` 학습 | 수작업으로 1,700+ 문항을 직접 제작하기엔 일정·인력 제약이 큼. 상용 API 의존을 추론 단계까지 가져가지 않고 데이터 생성 보조로만 활용해 로컬/오픈소스 모델 파인튜닝을 목표로 설정 |
-| **메모리 최적화** | **QLoRA** (4-bit NF4 + Double Quantization + LoRA `query_key_value`) | 12.8B 모델을 FP16으로 전체 파인튜닝하면 가중치·그래디언트·옵티마이저 상태가 T4 15GB를 크게 초과함. 4-bit로 베이스 가중치 점유를 줄이고, 어텐션 `query_key_value` 저랭크 어댑터만 학습해 파라미터 수를 극소화 |
-| **OOM 2차 대응** | `Gradient Checkpointing` + `Batch 2→1` + `Grad Accum 1→2` + `paged_adamw_8bit` | 모델 로드 성공 후에도 학습 중 Activation/Gradient 피크로 OOM 발생. Checkpointing으로 중간 활성값 저장을 줄이고, 물리 배치를 줄인 대신 누적 스텝을 늘려 Effective Batch Size(`1×2=2`)를 유지 |
-| **어댑터 배포** | Hugging Face Hub에 LoRA 가중치만 업로드 (`wlsa/quiz`) | Colab 세션 종료 시 로컬 파일이 휘발되는 문제와 12.8B 전체 가중치 저장·전송 비용을 해결하기 위해 경량 어댑터만 저장하고 추론 시 베이스 모델에 결합 |
+| **베이스라인 활용 범위** | 공개 QLoRA 학습 템플릿(HF PEFT / KoAlpaca) 기반 도메인 적용 | 학습 프레임워크 재구현 대신 NCS 도메인 데이터 설계·전처리, T4 VRAM 제약 해결, 모델 추론 연동에 집중 |
+| **데이터 청킹 전략** | 문장 분할 + `[앞·현재·뒤 문장]` Sliding Window | 전체 입력 시 토큰·메모리 폭증, 단일 문장 시 지시어·근거 단절을 막기 위해 3문장 윈도우로 문맥 보존 |
+| **메모리 최적화** | QLoRA (4-bit NF4 + Double Quant + LoRA `query_key_value`) + `Gradient Checkpointing` + `Batch 1 / Grad Accum 2` | 12.8B FP16 학습은 T4 15GB를 초과하므로 4-bit 양자화·저랭크 어댑터·Checkpointing·누적 스텝으로 Effective Batch Size(`1×2=2`) 유지 |
+| **출력 형식 통제** | 표준화 JSON 스키마 + `validate_quiz_json()` 후검증 | 자유 텍스트 생성 시 키 오타·보기 중복·정답 타입 오류가 발생하므로 `question`, 고유 `choice1~4`, 정수 `answer(1~4)`를 강제 검증 |
 
 ---
 
-## 4. 코드·산출물 기반 트러블슈팅 사례
+## 4. 코드 리팩토링 및 결함 수정 내역 (원본 실험 노트북 대비)
 
-### Case 1. 긴 NCS 원문의 문맥 단절과 출력 형식 붕괴
-- **문제:** 설명형 NCS 원문을 단순 길이 기준으로 자르거나 단일 문장으로 나누면 앞뒤 맥락이 끊겨 질문과 보기의 근거가 어긋나고 원하는 JSON 형식이 무너짐.
-- **해결 (발표 HTML Slide 04~06):**
-```python
-for i in range(len(sentences)):
-    start = max(0, i - 1)
-    end = min(len(sentences), i + 2)
-    context = sentences[start:end]
+기존 실험 노트북은 QLoRA 튜토리얼 노트북을 수정해 사용하면서 튜토리얼 예시 셀과 설정 불일치가 섞여 있었습니다. 저장소 정리 과정에서 다음 5가지를 코드 수준으로 수정·모듈화했습니다.
 
-text = f"### 질문: {Instruction}\n\n### 답변: {Output}<|endoftext|>"
+1. **튜토리얼 잔재 제거 및 로컬 NCS JSONL 로더 분리 (`src/train_qlora.py`):** 튜토리얼 데이터셋(`Amod/mental_health_counseling_conversations`)과 무관한 예시 출력 셀을 제거하고 `--dataset-path`로 로컬 NCS JSONL을 로드하도록 변경 + Train/Validation 자동 분할(`--val-ratio 0.1`) 추가.
+2. **Colab T4 `fp16` / `bf16` 불일치 수정 (`resolve_compute_dtype`):** 기존 `bnb_4bit_compute_dtype=torch.bfloat16` + `fp16=True` 혼용을 수정해, T4(Turing)에서는 `torch.float16` + `fp16=True`로 통일하고 Ampere 이상 GPU에서만 `bfloat16`을 선택하도록 변경.
+3. **토크나이징 시퀀스 길이 제한 추가 (`src/train_qlora.py`):** `truncation=True, max_length=1024`를 명시해 긴 NCS 문단 입력 시 OOM 위험 차단.
+4. **프롬프트 JSON 스키마 통일 및 출력 검증기 추가 (`src/preprocess.py`, `src/infer.py`):** 기존 프롬프트의 `'Answer'':'insert here'` 오타와 타입 불일치를 `{"question", "choice1"~"choice4", "answer": 1~4}`로 통일하고, 추론 결과 파싱·중복 보기 차단·레거시 `Answer` 키 호환을 수행하는 `validate_quiz_json()` 구현.
+5. **추론 디바이스·종료 토큰 정리 및 단위 테스트 추가 (`src/infer.py`, `tests/test_preprocess.py`):** 입력 텐서 `.to(model.device)` 이동, 하드코딩 `eos_token_id=2` 대신 `tokenizer.eos_token_id` 사용, 전처리·검증 단위 테스트 10건 작성 및 통과 확인.
+
+---
+
+## 5. 실행 및 검증 경계 (사실 기준)
+
+```bash
+# 로컬 전처리·스키마 검증 단위 테스트 (CPU 실행 가능)
+pytest -v tests/test_preprocess.py
+
+# Colab T4 / GPU 환경 QLoRA 학습 예시
+python src/train_qlora.py --dataset-path data/ncs_train.jsonl --output-dir outputs/ncs-qlora
+
+# 학습된 어댑터 추론 예시
+python src/infer.py --adapter-id wlsa/quiz --context "<NCS 원문>"
 ```
-- `### 질문` / `### 답변` 구분자와 GPT-NeoX 종료 토큰(`<|endoftext|>`, `tokenizer.pad_token = tokenizer.eos_token`)을 명시해 모델이 입력과 출력 경계, 생성 종료 시점을 학습하도록 설계 (`huggingface_upload.sanitized.ipynb:79-81, 227`).
 
----
-
-### Case 2. Colab T4 단일 GPU에서의 12.8B OOM 및 라이브러리 충돌 해결
-- **문제:** `Polyglot-ko 12.8B` 로드 및 학습 단계에서 CUDA OOM이 반복 발생했고, 최신 `bitsandbytes`·`transformers`·`peft`·`accelerate` 간 인자·버전 충돌 발생.
-- **해결 (`huggingface_upload.sanitized.ipynb:99-112, 152-198, 229-245`):**
-```python
-bnb_config = BitsAndBytesConfig(
-    load_in_4bit=True,
-    bnb_4bit_use_double_quant=True,
-    bnb_4bit_quant_type="nf4",
-    bnb_4bit_compute_dtype=torch.bfloat16,
-)
-model.gradient_checkpointing_enable()
-model = prepare_model_for_kbit_training(model)
-config = LoraConfig(r=8, lora_alpha=32, target_modules=["query_key_value"], lora_dropout=0.05, bias="none", task_type="CAUSAL_LM")
-```
-- `use_cache=False`(학습 시 gradient checkpointing 호환) / `use_cache=True`(추론 시 속도 확보), `optim="paged_adamw_8bit"` 적용.
-- **결과 (발표 HTML Slide 10 기록 수치):** Step 10 → 1360 (Epoch 1.59/2 시점 캡처 기준) Training Loss **`1.356 → 0.643` (52.6% 감소)**.
-
----
-
-## 5. 실제 노트북 대조에서 확인한 코드 한계 및 개선 과제 (증거 투명성)
-
-> 실제 보존된 노트북(`huggingface_upload.sanitized.ipynb`)과 발표 HTML을 대조했을 때 확인되는 한계와 향후 프로덕션화 개선 포인트입니다.
-
-1. **보존 노트북의 데이터셋 불일치 (`ipynb:53`):** 현재 확보된 `huggingface_upload.sanitized.ipynb`는 QLoRA 튜토리얼 혼합 실험본으로 활성 `load_dataset`이 `Amod/mental_health_counseling_conversations`로 남아 있음(NCS 문항 추론 셀 `273, 315, 333`은 포함). 따라서 **발표자료의 1,716건 및 Loss 1.356→0.643은 발표 기록 수치**로 구분하며, NCS 전용 전처리·학습 원본 및 데이터셋 재확보가 필요.
-2. **T4 GPU `bf16` vs `fp16` 설정 불일치 (`ipynb:107` vs `237`):** `bnb_4bit_compute_dtype=torch.bfloat16`과 `TrainingArguments(fp16=True)`가 혼용되어 있음. Colab T4(Turing 아키텍처)는 native `bfloat16`을 지원하지 않으므로 `torch.float16`으로 통일하는 것이 일관적.
-3. **시퀀스 길이 제한 누락 (`ipynb:127`):** `tokenizer(samples["text"])`에 `max_length`·`truncation=True`가 빠져 있어 긴 샘플 입력 시 peak VRAM 급증 위험 존재 → 토크나이징 단계에 명시적 truncation 추가 필요.
-4. **프롬프트 스키마 오타 및 타입 불일치 (`ipynb:315`):** 프롬프트에는 `answer는 int로 처리`라고 지시하면서 예시에는 `'Answer'':'insert here'`(대문자 키, 문자열 예시, 따옴표 오타)가 혼재 → Pydantic/JSON Schema 기반 제약 디코딩(Structured Output) 및 출력 파싱 검증 파이프라인 도입 필요.
-5. **일반화·품질 평가 체계 부재:** Train/Validation/Test 분리 미흡, Loss 감소만으로 문항 정확도를 판단할 수 없으므로 **정답 타당성 · 원문 근거성 · JSON 파싱 성공률 · 보기 중복률** 정량 평가 및 `requirements.txt` 버전 고정 필요.
+- **리팩토링 코드 로컬 검증:** `py_compile`(구문 검사), 노트북 JSON 유효성 검사, `pytest -v tests/test_preprocess.py` **10 passed / 0 failed** 확인 완료.
+- **발표 자료 기록 수치 (2023년 수행 당시, 재실행 아님):** 1,716건 NCS 학습 데이터, Step 10 → 1360 기준 Training Loss **`1.356 → 0.643` (52.6% 감소)**.
+- **남은 한계:** 원본 1,716건 NCS JSONL 데이터셋 파일은 저장소에 포함되지 않았으며, 리팩토링된 학습 스크립트의 GPU 재학습 및 정량 문항 품질 평가(정답 타당성·근거 일치율)는 추가 수행 대상입니다.
