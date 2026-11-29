@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<!-- Archived source presentation; local-origin metadata removed. -->
+<html lang="ko"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NCS LLM Portfolio Presentation</title>
+  <style>
+    :root {
+      --ink: #111318;
+      --muted: #667085;
+      --blue: #0066cc;
+      --blue-soft: #eaf3ff;
+      --red: #ff3b30;
+      --orange: #f59e0b;
+      --green: #16a34a;
+      --line: #d9dee8;
+      --soft: #f6f7f9;
+      --dark: #1f2229;
+      --dark-2: #2b2f38;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      color: var(--ink);
+      background: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+    }
+    body { overflow: hidden; }
+    .deck { width: 100vw; height: 100vh; overflow-y: auto; scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+    .slide {
+      width: 100vw;
+      min-height: 100vh;
+      padding: 56px 76px;
+      scroll-snap-align: start;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .light { background: var(--white); }
+    .soft { background: var(--soft); }
+    .dark { background: var(--dark); color: var(--white); }
+    .eyebrow {
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .dark .eyebrow { color: #64b5ff; }
+    h1, h2, h3, p {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    h1, h2 {
+      margin: 0;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+    }
+    h1 { font-size: 68px; line-height: 1.04; max-width: 1060px; }
+    h2 { font-size: 50px; line-height: 1.08; max-width: 1080px; }
+    .lead {
+      margin: 24px 0 0;
+      max-width: 980px;
+      color: var(--muted);
+      font-size: 25px;
+      line-height: 1.42;
+      letter-spacing: -0.025em;
+    }
+    .dark .lead { color: #d3d8e1; }
+    .footer {
+      position: absolute;
+      left: 76px;
+      right: 76px;
+      bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .dark .footer { color: #bfc5d0; }
+    .progress { position: fixed; left: 0; bottom: 0; height: 3px; width: 0; background: var(--blue); z-index: 20; }
+    .navhint {
+      position: fixed;
+      right: 20px;
+      top: 14px;
+      z-index: 30;
+      padding: 8px 12px;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 999px;
+      background: rgba(255,255,255,.82);
+      color: #757b86;
+      font-size: 12px;
+      backdrop-filter: blur(14px);
+    }
+    .split { display: grid; grid-template-columns: 1.04fr .96fr; gap: 52px; align-items: start; margin-top: 42px; }
+    .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
+    .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 42px; }
+    .card, .code, .table-row { background: var(--white); border: 1px solid var(--line); }
+    .dark .card, .dark .code, .dark .table-row { background: var(--dark-2); border-color: #3c414d; }
+    .card { min-height: 150px; padding: 26px 24px; }
+    .card h3 { margin: 0 0 12px; font-size: 24px; line-height: 1.18; letter-spacing: -0.03em; }
+    .card p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.52; letter-spacing: -0.018em; }
+    .dark .card p { color: #c9ced8; }
+    .tag {
+      display: block;
+      margin-bottom: 16px;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .tag.red { color: var(--red); }
+    .tag.orange { color: var(--orange); }
+    .tag.green { color: var(--green); }
+    .bar-left { border-left: 5px solid var(--blue); padding-left: 24px; }
+    .bar-left.red { border-color: var(--red); }
+    .bar-left.orange { border-color: var(--orange); }
+    .bar-left.green { border-color: var(--green); }
+    .copy { margin: 0; font-size: 25px; line-height: 1.45; letter-spacing: -0.03em; }
+    .small { margin: 14px 0 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
+    .dark .small { color: #c9ced8; }
+    .code { padding: 24px; overflow: hidden; }
+    pre { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.55; font-family: "SF Mono", Menlo, Consolas, ui-monospace, monospace; }
+    .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 44px; }
+    .flow .card { position: relative; min-height: 132px; }
+    .flow .card:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -22px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--blue);
+      font-size: 26px;
+      font-weight: 700;
+      z-index: 2;
+    }
+    .num { color: var(--blue); font-weight: 800; font-size: 14px; margin-bottom: 18px; }
+    .diagram { margin-top: 34px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; align-items: center; }
+    .sentence { border: 1px solid var(--line); background: var(--white); padding: 16px 10px; text-align: center; font-size: 18px; font-weight: 700; }
+    .sentence.active { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+    .callout { margin-top: 20px; color: var(--blue); font-size: 22px; font-weight: 800; text-align: center; letter-spacing: -0.02em; }
+    .metric { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); margin-top: 24px; }
+    .metric div { padding: 20px; border-right: 1px solid var(--line); }
+    .metric div:last-child { border-right: 0; }
+    .metric b { display: block; font-size: 28px; letter-spacing: -0.035em; }
+    .metric span { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .dark .metric, .dark .metric div { border-color: #3c414d; }
+    .dark .metric span { color: #c9ced8; }
+    .seqviz { margin-top: 28px; display: grid; gap: 15px; }
+    .seqrow { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; color: var(--muted); font-size: 14px; }
+    .track { height: 18px; background: #e6e9ef; position: relative; }
+    .fill { height: 100%; background: var(--blue); }
+    .fill.red { background: var(--red); }
+    .table { margin-top: 32px; display: grid; grid-template-columns: .7fr 1.3fr; gap: 12px 28px; }
+    .table-head { color: var(--blue); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .table-head.red { color: var(--red); }
+    .table-row { min-height: 58px; padding: 16px 20px; font-size: 19px; line-height: 1.35; letter-spacing: -0.02em; }
+    .table-row.problem { border-left: 5px solid var(--red); font-weight: 800; }
+    .table-row.solution { border-left: 5px solid var(--blue); }
+    svg.loss-chart { display: block; width: 100%; height: auto; background: var(--white); border: 1px solid var(--line); }
+    .gridline { stroke: #e6e9ef; stroke-width: 1; }
+    .axis { fill: var(--muted); font-size: 12px; }
+    .loss { fill: none; stroke: var(--blue); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .loss-wrap { display: grid; grid-template-columns: 1.42fr .58fr; gap: 32px; margin-top: 28px; align-items: stretch; }
+    .chart-box { padding: 16px 18px 10px; border: 1px solid var(--line); background: var(--white); }
+    .chart-box svg { width: 100%; height: 280px; }
+    .chart-note { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .big-number { color: var(--blue); font-size: 68px; font-weight: 800; line-height: 1; }
+    .body { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.5; }
+    .source { margin-top: 12px; color: var(--muted); font-size: 11px; }
+    .result-shot { width: 100%; height: 176px; object-fit: cover; border: 1px solid var(--line); background: var(--white); }
+    .result-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 28px; margin-top: 24px; align-items: start; }
+    .checklist { display: grid; gap: 12px; }
+    .check { padding: 15px 18px; border: 1px solid var(--line); border-left: 5px solid var(--green); background: var(--white); font-size: 16px; line-height: 1.42; }
+    .check.bad { border-left-color: var(--red); }
+    .table.compact { gap: 9px 28px; margin-top: 26px; }
+    .table.compact .table-row { min-height: 48px; padding: 12px 18px; font-size: 16px; }
+    @media print {
+      body { overflow: visible; }
+      .deck { height: auto; overflow: visible; }
+      .slide { min-height: 100vh; page-break-after: always; }
+      .progress, .navhint { display: none; }
+    }
+    @media (max-width: 900px) {
+      .slide { padding: 38px 28px; overflow-y: auto; }
+      h1 { font-size: 43px; }
+      h2 { font-size: 35px; }
+      .lead { font-size: 20px; }
+      .split, .three, .four, .flow, .diagram, .table, .metric, .loss-wrap, .result-grid { grid-template-columns: 1fr; }
+      .flow .card:not(:last-child)::after { display: none; }
+      .footer { left: 28px; right: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress" style="width: 100%;"></div>
+  <div class="navhint">← / → 또는 스크롤</div>
+  <main class="deck" id="deck">
+    <section class="slide dark">
+      <div class="eyebrow">NCS Question Generation LLM</div>
+      <h1>NCS 문항 생성을 위한<br>LLM Fine-tuning 프로젝트</h1>
+      <p class="lead">NCS 문서를 문제 생성용 데이터로 변환하고, 제한된 Colab T4 환경에서 Polyglot-ko 12.8B를 QLoRA로 학습했습니다.</p>
+      <div class="split">
+        <div class="bar-left orange">
+          <span class="tag orange">Core Message</span>
+          <p class="copy">제한된 Colab T4 환경에서 12.8B 모델을 학습하기 위해 데이터 구성과 메모리 최적화를 함께 설계했습니다.</p>
+        </div>
+        
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>01 / 14</span></div>
+    </section>
+
+    <section class="slide light">
+      <div class="eyebrow">Project Goal</div>
+      <h2>NCS 원문을 기반으로 객관식 문항을 생성하는 모델을 구축한다</h2>
+      <div class="three">
+        <div class="card"><span class="tag">Input</span><h3>NCS 학습 텍스트</h3><p>직무능력 단위의 설명형 원문을 문제 생성의 기준 데이터로 사용합니다.</p></div>
+        <div class="card"><span class="tag">Model Task</span><h3>문항 생성</h3><p>원문 내용을 바탕으로 질문, 보기, 정답을 포함한 객관식 문제를 생성합니다.</p></div>
+        <div class="card"><span class="tag">Output</span><h3>JSON 형식</h3><p>question, choice1~4, Answer를 포함하는 구조화된 결과를 목표로 합니다.</p></div>
+      </div>
+      <div class="bar-left" style="margin-top:44px">
+        <span class="tag">Why Fine-tuning</span>
+        <p class="copy">일반적인 문장 생성이 아니라 NCS 문항 형식에 맞춘 출력을 반복적으로 생성하도록 학습시키는 것이 프로젝트의 핵심 목표였습니다.</p>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>02 / 14</span></div>
+    </section>
+
+    <section class="slide soft">
+      <div class="eyebrow">End-to-end Pipeline</div>
+      <h2>문서에서 문제 생성 모델까지 이어지는 파이프라인</h2>
+      <div class="flow">
+        <div class="card"><div class="num">01</div><h3>NCS 문서</h3><p>문제 생성 대상 원문 수집</p></div>
+        <div class="card"><div class="num">02</div><h3>문장 분할</h3><p>학습 샘플 단위로 분리</p></div>
+        <div class="card"><div class="num">03</div><h3>Context 구성</h3><p>앞·현재·뒤 문장을 Sliding Window로 묶음</p></div>
+        <div class="card"><div class="num">04</div><h3>Dataset</h3><p>GPT API로 Instruction / Output 구성</p></div>
+        <div class="card"><div class="num">05</div><h3>QLoRA 학습</h3><p>12.8B 모델을 제한 환경에서 학습</p></div>
+      </div>
+      
+      <div class="footer"><span>NCS Question Generation LLM</span><span>03 / 14</span></div>
+    </section>
+
+    <section class="slide dark">
+      <div class="eyebrow">Problem 01 · Context Loss</div>
+      <h2>긴 NCS 문서를 그대로 사용하면 학습 단위와 문맥을 함께 관리하기 어렵다</h2>
+      <div class="split">
+        <div>
+          <div class="bar-left red">
+            <span class="tag red">Problem</span>
+            <p class="copy">문서 전체는 너무 길고, 단일 문장만 사용하면 지시어와 앞뒤 설명이 사라져 문제 생성에 필요한 근거가 약해집니다.</p>
+          </div>
+          <div class="bar-left" style="margin-top:34px">
+            <span class="tag">Solution</span>
+            <p class="copy">NCS 문서를 문장 단위로 분할한 뒤, 앞 문장·현재 문장·뒤 문장을 순차적으로 묶는 Sliding Window 형태로 Context를 구성했습니다.</p>
+          </div>
+        </div>
+        <div>
+          <div class="diagram">
+            <div class="sentence">문장 1</div>
+            <div class="sentence active">문장 2</div>
+            <div class="sentence active">문장 3</div>
+            <div class="sentence active">문장 4</div>
+            <div class="sentence">문장 5</div>
+          </div>
+          <div class="callout">[앞 문장 + 현재 문장 + 뒤 문장]을 순차적으로 이동</div>
+          <div class="code" style="margin-top:32px"><pre>for i in range(len(sentences)):
+    start = max(0, i - 1)
+    end = min(len(sentences), i + 2)
+    context = sentences[start:end]</pre></div>
+        </div>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>04 / 14</span></div>
+    </section>
+
+    <section class="slide soft">
+      <div class="eyebrow">Dataset Construction</div>
+      <h2>GPT API를 활용한 데이터셋 생성 보조</h2>
+      <div class="split">
+        <div class="bar-left">
+          <span class="tag">Role of GPT API</span>
+          <p class="copy">NCS Context를 기반으로 문제, 선택지, 정답을 생성해 Instruction / Output 형태의 학습 데이터를 만들었습니다.</p>
+          <p class="small">Fine-tuning 대상은 GPT가 아니라 Polyglot-ko 12.8B이며, 
+GPT API를 활용하여 데이터셋을 구성하였습니다.</p>
+        </div>
+        <div class="code"><pre>DatasetDict({
+  train: Dataset({
+    features: ['Instruction', 'Output'],
+    num_rows: 1716
+  })
+})
+
+text = f"### 질문: {Instruction}\n\n"
+text += f"### 답변: {Output}&lt;|endoftext|&gt;"</pre></div>
+      </div>
+      <div class="three">
+        <div class="card"><span class="tag">Instruction</span><h3>문제 생성 지시문</h3><p>모델이 어떤 문제를 만들어야 하는지 전달</p></div>
+        <div class="card"><span class="tag">Output</span><h3>문항 JSON</h3><p>문제, 보기, 정답을 포함한 출력</p></div>
+        <div class="card"><span class="tag">Format</span><h3>질문 / 답변 구분</h3><p>학습 시 입력과 정답 영역을 명확히 분리</p></div>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>05 / 14</span></div>
+    </section>
+
+    <section class="slide light">
+      <div class="eyebrow">Prompt Format</div>
+      <h2>Instruction과 Output을 구분해 학습 입력을 구성했다</h2>
+      <div class="split">
+        <div class="bar-left">
+          <span class="tag">Training Format</span>
+          <p class="copy">모델이 질문 영역과 답변 영역을 구분해 학습할 수 있도록 `### 질문`과 `### 답변` 형식으로 프롬프트를 구성했습니다.</p>
+          <p class="small">마지막에는 &lt;|endoftext|&gt; 토큰을 붙여 하나의 학습 샘플이 끝나는 지점을 명확히 했습니다.</p>
+        </div>
+        <div class="code"><pre>### 질문:
+NCS 원문 Context를 바탕으로 객관식 문제를 생성하시오.
+
+### 답변:
+{
+  "question": "...",
+  "choice1": "...",
+  "choice2": "...",
+  "choice3": "...",
+  "choice4": "...",
+  "Answer": "1"
+}
+&lt;|endoftext|&gt;</pre></div>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>06 / 14</span></div>
+    </section>
+
+    <section class="slide dark">
+      <div class="eyebrow">Problem 02 · Model Scale</div>
+      <h2>Colab T4 약 15GB 환경에서 12.8B 모델 전체 학습은 어려웠다</h2>
+      <div class="split">
+        <div>
+          <div class="bar-left red">
+            <span class="tag red">Problem</span>
+            <p class="copy">Polyglot-ko 12.8B를 그대로 로드하고 전체 파라미터를 Fine-tuning하기에는 GPU 메모리가 부족했습니다.</p>
+          </div>
+          <div class="metric">
+            <div><b>12.8B</b><span>Base Model 규모</span></div>
+            <div><b>약 15GB</b><span>Colab T4 VRAM</span></div>
+            <div><b>전체 학습 불가</b><span>메모리 제약 발생</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="bar-left">
+            <span class="tag">QLoRA</span>
+            <p class="copy">4-bit Quantization은 Base Model 메모리를 줄이고, LoRA는 Base Model을 동결한 뒤 Adapter Parameter만 학습하도록 합니다.</p>
+          </div>
+          <div class="code" style="margin-top:28px"><pre>BitsAndBytesConfig(load_in_4bit=True)
+
+LoraConfig(
+  r=8,
+  lora_alpha=32,
+  target_modules=["query_key_value"]
+)</pre></div>
+        </div>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>07 / 14</span></div>
+    </section>
+
+    <section class="slide soft">
+      <div class="eyebrow">QLoRA Structure</div>
+      <h2>Quantization과 LoRA를 활용한 가용 자원 최적화</h2>
+      <div class="three">
+        <div class="card"><span class="tag">4-bit Quantization</span><h3>Base Model 메모리 절감</h3><p>12.8B 모델의 가중치를 더 낮은 비트로 로드해 GPU 메모리 부담을 줄입니다.</p></div>
+        <div class="card"><span class="tag orange">LoRA</span><h3>Adapter만 학습</h3><p>Base Model은 동결하고, 작은 Adapter Parameter를 추가해 학습 대상 파라미터를 줄입니다.</p></div>
+        <div class="card"><span class="tag green">QLoRA</span><h3>제한 환경 학습</h3><p>양자화된 Base Model 위에서 LoRA Adapter를 학습해 Colab T4 환경에서도 학습을 가능하게 합니다.</p></div>
+      </div>
+      <div class="bar-left orange" style="margin-top:48px">
+        <span class="tag orange">Key Distinction</span>
+        <p class="copy">4-bit Quantization으로 Base Model의 메모리를 줄이고, LoRA로 Adapter Parameter만 학습해 가용 자원을 최적화했습니다.</p>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>08 / 14</span></div>
+    </section>
+
+    <section class="slide soft">
+      <div class="eyebrow">OOM Resolution</div>
+      <h2>학습 중 메모리 피크를 줄이면서 Effective Batch Size를 유지했다</h2>
+      <div class="split">
+        <div>
+          <div class="bar-left red"><span class="tag red">OOM Cause</span><p class="copy">QLoRA로 모델 로드는 가능했지만 Activation과 Gradient가 추가되는 학습 단계에서 OOM이 발생했습니다.</p></div>
+          <div class="metric" style="grid-template-columns:1fr 1fr;margin-top:30px">
+            <div><b>2 → 1</b><span>Per-device Batch Size</span></div>
+            <div><b>1 → 2</b><span>Gradient Accumulation Steps</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="bar-left"><span class="tag">Applied</span><p class="copy">Gradient Checkpointing을 적용하고, 두 번의 미니 배치 후 Parameter를 업데이트했습니다.</p></div>
+          <div class="bar-left orange" style="margin-top:30px"><span class="tag orange">Effective Batch</span><p class="copy">1 × 2 ≈ 2로 유사하게 유지했습니다.</p></div>
+          <p class="small">입력 길이에 따른 Peak Memory 증가는 개념적 관계이며 당시 실제 메모리 측정값은 아닙니다.</p>
+        </div>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>09 / 14</span></div>
+    </section>
+
+    <section class="slide light">
+      <div class="eyebrow">Actual Training Log</div>
+      <h2>Training Loss는 1.356에서 0.643까지 전반적으로 감소했다</h2>
+      <div class="loss-wrap">
+        <div class="chart-box">
+          <svg id="lossChart" viewBox="0 0 900 310" role="img" aria-label="Step별 실제 Training Loss"><line x1="52" x2="882" y1="270" y2="270" stroke="#e3e7ee"></line><text x="42" y="274" text-anchor="end" fill="#758094" font-size="12">0.6</text><line x1="52" x2="882" y1="211.17647058823528" y2="211.17647058823528" stroke="#e3e7ee"></line><text x="42" y="215.17647058823528" text-anchor="end" fill="#758094" font-size="12">0.8</text><line x1="52" x2="882" y1="152.35294117647058" y2="152.35294117647058" stroke="#e3e7ee"></line><text x="42" y="156.35294117647058" text-anchor="end" fill="#758094" font-size="12">1.0</text><line x1="52" x2="882" y1="93.52941176470588" y2="93.52941176470588" stroke="#e3e7ee"></line><text x="42" y="97.52941176470588" text-anchor="end" fill="#758094" font-size="12">1.2</text><line x1="52" x2="882" y1="34.70588235294119" y2="34.70588235294119" stroke="#e3e7ee"></line><text x="42" y="38.70588235294119" text-anchor="end" fill="#758094" font-size="12">1.4</text><path d="M52.0,47.8 L58.1,90.4 L64.3,33.8 L70.4,66.6 L76.6,55.5 L82.7,113.8 L88.9,110.6 L95.0,95.6 L101.2,89.8 L107.3,137.5 L113.5,127.1 L119.6,97.2 L125.8,155.5 L131.9,76.9 L138.1,162.3 L144.2,111.8 L150.4,125.7 L156.5,113.4 L162.7,106.2 L168.8,130.1 L175.0,129.9 L181.1,138.4 L187.3,123.3 L193.4,169.1 L199.6,142.4 L205.7,142.3 L211.9,141.8 L218.0,115.0 L224.1,179.3 L230.3,152.3 L236.4,182.0 L242.6,142.4 L248.7,155.5 L254.9,139.3 L261.0,162.4 L267.2,194.1 L273.3,149.1 L279.5,87.1 L285.6,152.3 L291.8,200.9 L297.9,145.8 L304.1,154.1 L310.2,160.3 L316.4,168.8 L322.5,161.1 L328.7,175.1 L334.8,191.6 L341.0,163.4 L347.1,146.9 L353.3,204.0 L359.4,154.6 L365.6,132.9 L371.7,161.4 L377.9,195.1 L384.0,139.5 L390.1,179.6 L396.3,201.6 L402.4,144.3 L408.6,197.6 L414.7,180.0 L420.9,163.4 L427.0,195.0 L433.2,175.6 L439.3,211.5 L445.5,157.6 L451.6,175.1 L457.8,186.4 L463.9,179.7 L470.1,182.4 L476.2,189.0 L482.4,175.5 L488.5,186.8 L494.7,193.6 L500.8,174.2 L507.0,173.0 L513.1,183.9 L519.3,202.8 L525.4,183.8 L531.6,179.5 L537.7,186.2 L543.9,165.6 L550.0,191.6 L556.1,195.9 L562.3,168.2 L568.4,173.5 L574.6,170.1 L580.7,201.0 L586.9,177.9 L593.0,170.9 L599.2,205.4 L605.3,173.5 L611.5,215.5 L617.6,216.4 L623.8,211.9 L629.9,218.6 L636.1,226.4 L642.2,236.9 L648.4,199.7 L654.5,209.9 L660.7,210.3 L666.8,219.1 L673.0,230.5 L679.1,189.5 L685.3,210.4 L691.4,192.3 L697.6,194.9 L703.7,212.3 L709.9,227.2 L716.0,237.3 L722.1,219.7 L728.3,219.6 L734.4,241.2 L740.6,227.5 L746.7,222.3 L752.9,194.3 L759.0,219.4 L765.2,166.6 L771.3,216.9 L777.5,220.3 L783.6,194.6 L789.8,237.0 L795.9,200.4 L802.1,240.5 L808.2,177.8 L814.4,171.3 L820.5,228.7 L826.7,192.7 L832.8,229.2 L839.0,202.6 L845.1,213.8 L851.3,203.6 L857.4,232.8 L863.6,207.1 L869.7,213.1 L875.9,235.7 L882.0,257.5" fill="none" stroke="#0667d8" stroke-width="3" stroke-linejoin="round"></path><circle cx="52" cy="47.767058823529425" r="5" fill="#f59e0b"></circle><circle cx="882" cy="257.4526470588235" r="5" fill="#16a34a"></circle></svg>
+          <div class="chart-note"><span>Step 10</span><span>10 Step 간격 기록</span><span>Step 1360</span></div>
+        </div>
+        <div>
+          <div class="big-number">52.6%</div>
+          <p class="body" style="margin-top:12px">첫 기록 대비 마지막 기록의 Loss 감소율</p>
+          <div class="bar-left orange" style="margin-top:30px"><span class="tag orange">Interpretation</span><p class="body">학습 데이터에 대한 오차 감소 확인.</p></div>
+        </div>
+      </div>
+      <div class="source">실제 Colab 학습 로그 · 1369/1700 Step, Epoch 1.59/2 시점 캡처 기준</div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>10 / 14</span></div>
+    </section>
+
+    
+
+    <section class="slide dark">
+      <div class="eyebrow">Storage &amp; Inference</div>
+      <h2>학습된 LoRA Adapter를 저장하고 Base Model과 결합해 추론했다</h2>
+      <div class="split">
+        <div class="code"><pre>peft_model_id = "wlsa/quiz"
+config = PeftConfig.from_pretrained(peft_model_id)
+
+model = AutoModelForCausalLM.from_pretrained(
+  config.base_model_name_or_path,
+  quantization_config=bnb_config,
+  device_map={"": 0}
+)
+
+model = PeftModel.from_pretrained(model, peft_model_id)</pre></div>
+        <div>
+          <div class="bar-left">
+            <span class="tag">Hugging Face</span>
+            <p class="copy">Colab 세션 종료 시 로컬 결과가 유실될 수 있어 학습된 LoRA Adapter를 Hugging Face에 저장했습니다.</p>
+          </div>
+          
+        </div>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>12 / 14</span></div>
+    </section>
+
+    <section class="slide soft">
+      <div class="eyebrow">Limitations and Improvements</div>
+      <h2>프로젝트 한계 및 개선 방향</h2>
+      <p class="lead">학습과 생성 가능성은 확인했지만, 데이터 품질과 일반화 성능을 검증하는 체계는 충분하지 않았습니다.</p>
+      <div class="table compact">
+        <div class="table-head red">Limitation</div>
+        <div class="table-head">Improvement</div>
+        <div class="table-row problem">Validation/Test 분리 부족</div>
+        <div class="table-row solution">Train은 학습, Validation은 설정·과적합 확인, Test는 최종 일반화 성능 평가로 분리</div>
+        <div class="table-row problem">Sequence length 관리 미흡</div>
+        <div class="table-row solution">max_length와 truncation으로 지나치게 긴 입력을 제한하고 peak memory 부담을 관리</div>
+        <div class="table-row problem">출력 형식 안정성 부족</div>
+        <div class="table-row solution">JSON structured output과 출력 후처리로 반복 텍스트와 형식 오류를 줄임</div>
+        <div class="table-row problem">문제 품질 평가 기준 부족</div>
+        <div class="table-row solution">정답 타당성, 보기 자연스러움, 원문 근거성, 형식 준수 기준으로 평가</div>
+        <div class="table-row problem">데이터 형식·정답 노이즈</div>
+        <div class="table-row solution">JSON Schema 검증, Answer 타입 통일, 복수 정답 가능성과 중복 문항 검수</div>
+        
+        
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>13 / 14</span></div>
+    </section>
+
+    <section class="slide light">
+      <div class="eyebrow">Project Summary</div>
+      <h2>제한된 환경에서 문항 생성 모델 학습 파이프라인을 구현했다</h2>
+      <div class="four">
+        <div class="card"><div class="num">01</div><h3>Context</h3><p>문장 분할 + Sliding Window Context 구성</p></div>
+        <div class="card"><div class="num">02</div><h3>QLoRA</h3><p>4-bit Quantization과 LoRA 역할 구분</p></div>
+        <div class="card"><div class="num">03</div><h3>OOM 대응</h3><p>Batch 조정, Accumulation, Checkpointing 적용</p></div>
+        <div class="card"><div class="num">04</div><h3>Result</h3><p>Loss 감소와 실제 JSON 문항 생성을 확인</p></div>
+      </div>
+      <div class="split">
+        <div class="bar-left green">
+          <span class="tag green">Implemented</span>
+          <p class="copy">제한된 환경에서 데이터셋 구축, QLoRA 학습, Adapter 저장/재로드, 추론까지 전체 흐름을 구현했습니다.</p>
+        </div>
+        <div class="bar-left orange">
+          <span class="tag orange">Next Step</span>
+          <p class="copy">Validation/Test 분리와 품질 평가 기준을 통해 결과 검증 체계를 강화합니다.</p>
+        </div>
+      </div>
+      <div class="footer"><span>NCS Question Generation LLM</span><span>14 / 14</span></div>
+    </section>
+  </main>
+
+  <script>
+    const deck = document.getElementById("deck");
+    const slides = [...document.querySelectorAll(".slide")];
+    const progress = document.getElementById("progress");
+
+    function go(delta) {
+      const index = Math.round(deck.scrollTop / window.innerHeight);
+      const next = Math.max(0, Math.min(slides.length - 1, index + delta));
+      slides[next].scrollIntoView({ behavior: "smooth" });
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (["ArrowRight", "PageDown", " "].includes(event.key)) {
+        event.preventDefault();
+        go(1);
+      }
+      if (["ArrowLeft", "PageUp"].includes(event.key)) {
+        event.preventDefault();
+        go(-1);
+      }
+    });
+
+    deck.addEventListener("scroll", () => {
+      const max = deck.scrollHeight - deck.clientHeight;
+      progress.style.width = max ? `${(deck.scrollTop / max) * 100}%` : "0";
+    });
+  </script>
+
+
+
+
+</body></html>
