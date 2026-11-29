@@ -1,9 +1,12 @@
-# NCS 문항 생성 LLM — QLoRA 도메인 파인튜닝 & 추론 파이프라인
+# NCS 문항 생성 LLM — 전처리 · 제한 환경 QLoRA 파인튜닝 · HF Hub 어댑터 배포
 
-> **한 줄 요약:** 공개 QLoRA 학습 베이스라인(Hugging Face `PEFT` / `Beomi/KoAlpaca` 예제)을 기반으로, **NCS 직무능력 단위 설명문을 4지선다 JSON 객관식 문항으로 생성하기 위한 학습 데이터 구성(Sliding Window · JSON 포맷), Colab T4(VRAM ~15GB) 환경에서의 Polyglot-ko 12.8B QLoRA 파인튜닝, LoRA 어댑터(`wlsa/quiz`) 추론 적용**을 수행한 프로젝트  
+> **한 줄 요약:** 공개 QLoRA 베이스라인을 바탕으로 **NCS 원문 전처리부터 학습 데이터 구성, 제한된 Colab T4(VRAM ~15GB) 환경에서의 Polyglot-ko 12.8B 파인튜닝, 그리고 Colab 세션 휘발성 제약을 극복하기 위한 Hugging Face Hub(`wlsa/quiz`) 업로드 → 재다운로드 추론까지 전 과정(End-to-End)**을 완주한 프로젝트  
 > **저장소:** [github.com/jinhyn/ncs-question-generation-llm](https://github.com/jinhyn/ncs-question-generation-llm) · **Hugging Face Adapter:** `wlsa/quiz`  
 > **소속 / 기간:** 블루문드림 디지털 역량 강화 및 실무형 프로젝트 (2023.05 ~ 2023.11)  
-> **역할 및 기여 범위:** 공개 QLoRA 학습 템플릿을 그대로 쓰지 않고 **NCS 도메인 학습 데이터 생성·전처리(Sliding Window), T4 15GB 환경 메모리 최적화·파인튜닝, 학습된 어댑터 추론 연동**을 담당했습니다.
+> **핵심 어필 포인트 (본인 수행 범위):**
+> 1. **데이터 전처리부터 추론까지 전 과정 수행:** NCS 설명문을 정규표현식 문장 분할 · 3문장 Sliding Window · JSON 포맷으로 직접 가공해 학습 데이터로 교체 적용하고 추론까지 연결
+> 2. **제한된 GPU 환경(Colab T4 15GB)에서의 OOM 해결:** 4-bit NF4 양자화 · LoRA · Gradient Checkpointing · Batch 1 / Grad Accum 2 조합으로 12.8B 모델 학습 완주
+> 3. **Colab 휘발성 제약 대응 워크플로우:** 세션 종료 시 로컬 모델 파일이 초기화되는 Colab 특성을 해결하기 위해 경량 LoRA 어댑터만 Hugging Face Hub(`wlsa/quiz`)에 업로드하고, 이후 추론 환경에서 다시 다운로드해 베이스 모델에 결합·재사용하는 구조로 운영
 
 ---
 
